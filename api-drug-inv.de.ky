@@ -1,0 +1,47 @@
+server {
+    server_name api-drug-inv.doctorsexpress.ky;
+    
+    # CRITICAL: Allow large file uploads
+    client_max_body_size 200M;        # Adjust based on your needs
+    client_body_timeout 300s;
+    client_body_buffer_size 128k;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8002;
+        
+        # Preserve Host header for backend apps
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # --- WebSocket Support ---
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        
+        # Timeout settings (already good)
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_connect_timeout 300s;
+        
+        # Disable buffering for large uploads (improves performance)
+        proxy_request_buffering off;
+        proxy_buffering off;
+    }
+    
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/api-drug-inv.doctorsexpress.ky/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/api-drug-inv.doctorsexpress.ky/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+}
+
+server {
+    if ($host = api-drug-inv.doctorsexpress.ky) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+    
+    listen 80;
+    server_name api-drug-inv.doctorsexpress.ky;
+    return 404; # managed by Certbot
+}
